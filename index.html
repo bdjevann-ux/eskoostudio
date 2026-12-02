@@ -1,0 +1,495 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Timeoo Sent le Caleçon</title>
+
+    <style>
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+
+body {
+    min-height: 100vh;
+    margin: 0;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    font-family: Arial, Helvetica, sans-serif;
+    color: white;
+
+    background-color: #111;
+
+    background-image: url("./fond.png");
+    background-position: center center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+/* CONTENEUR PRINCIPAL */
+
+.music-container {
+    width: 820px;
+    max-width: 94%;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+}
+
+/* GRANDE POCHETTE CENTRÉE */
+
+.main-cover {
+    display: block;
+
+    width: 420px;
+    max-width: 85vw;
+
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+
+    border-radius: 0;
+
+    box-shadow: 0 12px 40px rgba(0,0,0,0.55);
+}
+
+/* LECTEUR MUSICAL */
+
+.music-player {
+    width: 100%;
+    min-height: 76px;
+
+    display: grid;
+    grid-template-columns: 280px 185px minmax(180px, 1fr);
+    align-items: center;
+    gap: 12px;
+
+    padding: 10px 14px;
+
+    background: rgba(25,25,25,0.96);
+    border: 1px solid #444;
+    border-radius: 18px;
+
+    box-shadow: 0 8px 30px rgba(0,0,0,0.45);
+}
+
+/* INFORMATIONS DU MORCEAU */
+
+.track-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
+}
+
+/* PETITE POCHETTE CARRÉE */
+
+.mini-cover {
+    width: 48px;
+    height: 48px;
+
+    object-fit: cover;
+    border-radius: 0;
+}
+
+.track-text {
+    min-width: 0;
+}
+
+.track-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: white;
+
+    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
+
+    min-width: max-content;
+}
+
+.track-artist {
+    margin-top: 5px;
+    font-size: 12px;
+    color: #aaa;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* BOUTONS ET ICÔNES */
+
+.controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+}
+
+.controls button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    width: 30px;
+    height: 30px;
+
+    border: none;
+    background: transparent;
+    color: white;
+
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.controls button svg {
+    width: 19px;
+    height: 19px;
+
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.controls button:hover {
+    color: #aaa;
+    transform: scale(1.12);
+}
+
+/* BOUTON LECTURE / PAUSE */
+
+.controls .play-button {
+    width: 38px;
+    height: 38px;
+
+    border-radius: 50%;
+    background: #080808;
+    border: 1px solid #555;
+    color: white;
+}
+
+.controls .play-button svg {
+    width: 17px;
+    height: 17px;
+
+    fill: white;
+    stroke: white;
+}
+
+.controls .play-button:hover {
+    background: #333;
+    color: white;
+}
+
+/* RÉPÉTITION ACTIVE */
+
+.controls .active {
+    color: #aaa;
+}
+
+/* BARRE DE PROGRESSION */
+
+.progress-area {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.progress-area span {
+    font-size: 11px;
+    color: #bbb;
+    white-space: nowrap;
+}
+
+#progress {
+    width: 100%;
+    height: 4px;
+    cursor: pointer;
+    accent-color: white;
+}
+
+/* VERSION TÉLÉPHONE */
+
+@media (max-width: 650px) {
+
+    .music-container {
+        width: 95%;
+    }
+
+    .main-cover {
+        width: min(360px, 85vw);
+    }
+
+    .music-player {
+        grid-template-columns: 1fr;
+        gap: 13px;
+        padding: 14px;
+    }
+
+    .track-info {
+        justify-content: center;
+    }
+
+    .controls {
+        gap: 24px;
+    }
+
+    .progress-area {
+        width: 100%;
+    }
+}
+    </style>
+    <script>
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    const song = document.getElementById("song");
+    const play = document.getElementById("play");
+    const progress = document.getElementById("progress");
+
+    const currentTime = document.getElementById("current-time");
+    const duration = document.getElementById("duration");
+
+    const backward = document.getElementById("backward");
+    const forward = document.getElementById("forward");
+    const repeat = document.getElementById("repeat");
+
+    // Vérification des éléments
+    if (!song || !play) {
+        console.error("Erreur : bouton Play ou lecteur audio introuvable !");
+        return;
+    }
+
+    // Icône lecture
+    const playIcon = `
+        <svg viewBox="0 0 24 24">
+            <path d="M7 4v16l13-8z"/>
+        </svg>
+    `;
+
+    // Icône pause
+    const pauseIcon = `
+        <svg viewBox="0 0 24 24">
+            <path d="M8 5h3v14H8z"/>
+            <path d="M15 5h3v14h-3z"/>
+        </svg>
+    `;
+
+    function updateButton() {
+        play.innerHTML = song.paused ? playIcon : pauseIcon;
+    }
+
+    function formatTime(seconds) {
+        if (!Number.isFinite(seconds)) return "00:00";
+
+        const min = Math.floor(seconds / 60);
+        const sec = Math.floor(seconds % 60);
+
+        return String(min).padStart(2, "0") + ":" +
+               String(sec).padStart(2, "0");
+    }
+
+    // PLAY / PAUSE
+    play.addEventListener("click", async () => {
+        if (song.paused) {
+            try {
+                await song.play();
+            } catch (error) {
+                console.error("Erreur audio :", error);
+                alert("Impossible de lancer le son. Vérifie audio/son.mp3.");
+            }
+        } else {
+            song.pause();
+        }
+    });
+
+    song.addEventListener("play", updateButton);
+    song.addEventListener("pause", updateButton);
+
+    // Durée
+    song.addEventListener("loadedmetadata", () => {
+        if (duration) {
+            duration.textContent = formatTime(song.duration);
+        }
+    });
+
+    // Temps actuel
+    song.addEventListener("timeupdate", () => {
+        if (currentTime) {
+            currentTime.textContent = formatTime(song.currentTime);
+        }
+
+        if (progress && song.duration) {
+            progress.value = (song.currentTime / song.duration) * 100;
+        }
+    });
+
+    // Barre de progression
+    if (progress) {
+        progress.addEventListener("input", () => {
+            if (song.duration) {
+                song.currentTime = (progress.value / 100) * song.duration;
+            }
+        });
+    }
+
+    // Retour de 10 secondes
+    if (backward) {
+        backward.addEventListener("click", () => {
+            song.currentTime = Math.max(0, song.currentTime - 10);
+        });
+    }
+
+    // Avance de 10 secondes
+    if (forward) {
+        forward.addEventListener("click", () => {
+            song.currentTime = Math.min(
+                song.duration || 0,
+                song.currentTime + 10
+            );
+        });
+    }
+
+    // Répétition
+    if (repeat) {
+        repeat.addEventListener("click", () => {
+            song.loop = !song.loop;
+            repeat.classList.toggle("active", song.loop);
+        });
+    }
+
+    console.log("Lecteur LES CALEÇONS TIMEOOO chargé !");
+
+});
+
+    </script>
+</head>
+>
+<body>
+
+    <main class="music-container">
+
+        <!-- GRANDE POCHETTE CENTRÉE -->
+        <img
+            src="./pochette.png"
+            alt="Pochette Les Caleçons Timeooo"
+            class="main-cover"
+        >
+
+        <!-- LECTEUR MUSICAL -->
+        <div class="music-player">
+
+            <!-- Informations du morceau -->
+            <div class="track-info">
+
+                <img
+                    src="./pochette.png"
+                    alt="Pochette"
+                    class="mini-cover"
+                >
+
+                <div class="track-text">
+
+                    <div class="track-title">
+                        Timeoo Sent le Caleçon
+                    </div>
+
+                    <div class="track-artist">
+                        Created By eskoo2k26
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- BOUTONS DE CONTRÔLE -->
+            <div class="controls">
+
+                <!-- Retour -->
+                <button id="backward" title="Reculer de 10 secondes">
+
+                    <svg viewBox="0 0 24 24">
+                        <path d="M19 20L9 12l10-8v16z"/>
+                        <path d="M5 19V5"/>
+                    </svg>
+
+                </button>
+
+                <!-- Lecture / Pause -->
+                <button id="play" class="play-button" title="Lecture">
+
+                    <svg viewBox="0 0 24 24">
+                        <path d="M7 4v16l13-8z"/>
+                    </svg>
+
+                </button>
+
+                <!-- Avancer -->
+                <button id="forward" title="Avancer de 10 secondes">
+
+                    <svg viewBox="0 0 24 24">
+                        <path d="M5 4l10 8-10 8V4z"/>
+                        <path d="M19 5v14"/>
+                    </svg>
+
+                </button>
+
+                <!-- Répéter -->
+                <button id="repeat" title="Répéter">
+
+                    <svg viewBox="0 0 24 24">
+                        <path d="M17 2l4 4-4 4"/>
+                        <path d="M3 11V9a3 3 0 0 1 3-3h15"/>
+                        <path d="M7 22l-4-4 4-4"/>
+                        <path d="M21 13v2a3 3 0 0 1-3 3H3"/>
+                    </svg>
+
+                </button>
+
+            </div>
+
+            <!-- BARRE DE PROGRESSION -->
+            <div class="progress-area">
+
+                <span id="current-time">00:00</span>
+
+                <input
+                    type="range"
+                    id="progress"
+                    min="0"
+                    max="100"
+                    value="0"
+                >
+
+                <span id="duration">00:00</span>
+
+            </div>
+
+        </div>
+
+        <!-- FICHIER AUDIO -->
+        <audio id="song" preload="metadata">
+             <source src="./son.mp3" type="audio/mpeg">
+        </audio>
+
+    </main>
+
+</body>
+</html>
